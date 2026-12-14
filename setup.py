@@ -4,13 +4,11 @@ from pathlib import Path
 import subprocess
 import glob
 import json
-import re
-import os
 import sys
 import shutil
 from subprocess import check_call
 
-from setuptools import setup, find_packages, Command
+from setuptools import setup, Command
 from setuptools.command.sdist import sdist
 
 
@@ -20,10 +18,6 @@ cmdclass = {}
 # PySide6 build tools
 
 has_build_ui = True
-
-
-with open('app/__init__.py') as f:
-    _version = re.search(r'__version__\s+=\s+\'(.*)\'', f.read()).group(1)
 
 
 if has_build_ui:
@@ -170,15 +164,7 @@ class bdist_app(Command):
 cmdclass['bdist_app'] = bdist_app
 
 
-setup(name='app',
-      version=_version,
-      packages=find_packages(),
-      description='Automated Drone Image Analysis Tool',
-      author='Charlie Grove',
-      author_email='charlie.grove@texsar.org',
-      license=' AGPL-3.0',
-      url='https://www.texsar.org',
-      entry_points={
-          'gui_scripts': ['app=app.__main__:main'],
-      },
-      cmdclass=cmdclass)
+# Project metadata lives in pyproject.toml. setup.py stays because the custom
+# build/ui commands below are registered through cmdclass, which PyInstaller
+# packaging and the resource build both invoke.
+setup(cmdclass=cmdclass)

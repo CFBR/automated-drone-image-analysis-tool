@@ -17,27 +17,26 @@ Features
 Getting started
 ---------------
 
-First create and activate a vitual environment working development environment
-Create Environment::
-    
-    python -m venv <environment name>
-    
-Activate Environment (Windows)::
-    
-    <environment name>\Scripts\activate
-    
-Activate Environment (Mac/Linux)::
+Dependencies are managed with uv (https://docs.astral.sh/uv/). Install uv, then
+sync the environment from the checked-in lockfile::
 
-    source <environment name>/bin/activate
+    uv sync
 
-From the activated environment, install all dependencies::
+uv creates ``.venv`` with a supported Python (3.12 or 3.13) and installs the
+runtime dependencies. The Windows DirectML wheel and the CPU ONNX Runtime wheel
+are selected by environment marker in ``pyproject.toml``, so the same command
+works on Windows, macOS and Linux::
 
-    pip install -r requirements.txt
-    pip install -r requirements-dev.txt
+    uv run python app
 
-Once done, you can run the application like this::
+Tests and lint::
 
-    python app
+    uv sync --group dev
+    uv run pytest app/tests
+    uv run flake8 app/
+
+Windows and macOS installers are still built by PyInstaller from ``app.spec``;
+Linux packaging is not part of a release yet.
 
 UI Resources
 --------------------------
@@ -46,7 +45,7 @@ In order to ease the development process, the Qt Creator project ``app.pro`` is
 provided. You can open it to edit the UI files or to manage resources.
 UI files and resources can be built like this
 
-    python setup.py build_res
+    uv run --group build python setup.py build_res
 
 Note that this command is automatically run before running ``sdist`` and
 ``bdist_app`` commands.
@@ -58,7 +57,8 @@ You can generate a *compiled* application so that end-users do not need to
 install anything. You can tweak some settings on the ``app.spec`` file. It can
 be generated like this
 
-    python setup.py bdist_app
+    uv sync --group build
+    uv run --group build python setup.py bdist_app
     
  User Contributions
 --------------------

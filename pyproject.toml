@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adiat"
+description = "Automated Drone Image Analysis Tool (ADIAT)"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dynamic = ["version"]
+dependencies = [
+    "PySide6==6.10.2",
+    "opencv-python",
+    "numpy",
+    "qimage2ndarray",
+    "scipy==1.15.3",
+    "spectral",
+    "piexif",
+    "simplekml",
+    "scikit-image",
+    "pyqtdarktheme-fork==2.3.6",
+    "pillow",
+    "pandas",
+    "utm",
+    "PyExifTool",
+    "reportlab",
+    # DirectML is Windows only; every other platform gets the CPU build.
+    "onnxruntime-directml; sys_platform == 'win32'",
+    "onnxruntime; sys_platform != 'win32'",
+    "tifffile",
+    "requests",
+    "pygeodesy>=24.0.0",
+    "qtawesome",
+    "shapely",
+    "fastkml",
+    "lxml",
+    "gpxpy>=1.5.0",
+    "imagecodecs",
+    "imageio-ffmpeg",
+    "rasterio",
+    "pyproj",
+    "pysolar",
+    "timezonefinder>=8",
+    "tzdata",
+    "aiortc>=1.9",
+    "qasync>=0.27",
+    "httpx>=0.27",
+    "websockets>=13",
+]
+
+[project.gui-scripts]
+app = "app.__main__:main"
+
+[dependency-groups]
+# Tests and lint only. PyInstaller and the Qt application bundle live in
+# `build`/`design` so CI and contributors do not pull them to run pytest.
+dev = ["pytest-qt", "pytest-cov", "flake8"]
+# setup.py is still the entry point for build_res and bdist_app, so the build
+# group carries setuptools explicitly (Python 3.12 venvs do not ship it).
+build = ["PyInstaller", "setuptools>=77"]
+design = ["qt6-tools"]
+
+[tool.setuptools.dynamic]
+version = { attr = "app.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["app*"]
