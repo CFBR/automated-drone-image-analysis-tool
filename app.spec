@@ -116,6 +116,16 @@ common_hiddenimports = [
     # collect_algorithm_modules() above - do not hand-list them here.
 ] + algorithm_hiddenimports + tz_hiddenimports + geo_hiddenimports
 
+# ExifTool is bundled when the build tree provides it: macOS and Linux run the
+# script plus its lib folder from external/, Windows uses exiftool.exe. The
+# Linux AppImage build downloads ExifTool before PyInstaller runs. A build
+# without it still works and falls back to ExifTool on PATH at runtime.
+exiftool_script = os.path.join(spec_dir, 'app', 'external', 'exiftool')
+exiftool_lib = os.path.join(spec_dir, 'app', 'external', 'lib')
+bundle_exiftool = os.path.isfile(exiftool_script) and os.path.isdir(exiftool_lib)
+exiftool_binaries = [('app/external/exiftool', 'external')] if bundle_exiftool else []
+exiftool_datas = [('app/external/lib', 'external/lib')] if bundle_exiftool else []
+
 if platform.system() == 'Windows':
     a = Analysis(['app/__main__.py'],
                 pathex=['app'],
@@ -183,6 +193,43 @@ elif platform.system() == 'Darwin':
                     runtime_hooks=adiat_runtime_hooks,
                     excludes=['PyQt5', 'PyQt6'] + unused_excludes,
                     cipher=block_cipher)
+elif platform.system() == 'Linux':
+    a = Analysis(['app/__main__.py'],
+                pathex=['app'],
+                binaries=[
+                    ('LICENSE','.'),
+                    # DJI Thermal SDK's Linux build. DjiThermalParserService
+                    # preloads libexif and the Micro* libraries from this folder,
+                    # so the whole directory has to keep its layout.
+                    ('app/external/dji_thermal_sdk_v1.7_20241205/linux',
+                     'external/dji_thermal_sdk_v1.7_20241205/linux'),
+                ] + exiftool_binaries,
+                datas=[
+                    ('resources/icons/ADIAT.ico','.'),
+                    ('app/algorithms.conf','.'),
+                    ('app/drones.csv', '.'),
+                    ('app/xmp.csv', '.'),
+                    ('app/video.csv', '.'),
+                    # ColorListService resolves these against the bundle root.
+                    ('app/colors.pkl', '.'),
+                    ('colors.csv', '.'),
+                    # Bundled EGM96 geoid grid (global) for offline ellipsoidal<->orthometric
+                    # height conversion; PROJ streams it online otherwise.
+                    ('app/resources/geoid/us_nga_egm96_15.tif', 'resources/geoid'),
+                    # Vendored Leaflet for the map widget. Bundled so the map
+                    # never depends on a CDN round-trip at runtime.
+                    ('resources/vendor/leaflet', 'resources/vendor/leaflet'),
+                    # AI Person Detector models
+                    ('app/algorithms/models/AIPersonDetector/ai_person_model_V3_640.onnx', 'algorithms/models/AIPersonDetector'),
+                    ('app/algorithms/models/AIPersonDetector/ai_person_model_V3_1024.onnx', 'algorithms/models/AIPersonDetector')
+                    ] + translation_datas + tz_datas + geo_datas + build_stamp_datas + exiftool_datas,
+                hiddenimports=common_hiddenimports,
+                hookspath=None,
+                runtime_hooks=adiat_runtime_hooks,
+                excludes=['PyQt5', 'PyQt6'] + unused_excludes,
+                cipher=block_cipher)
+else:
+    raise SystemExit(f"ADIAT packaging supports Windows, macOS and Linux only, not {platform.system()}")
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
@@ -204,7 +251,8 @@ coll = COLLECT(exe,
                upx=True,
                name='ADIAT')
 
-app = BUNDLE(coll,
-             name='ADIAT.app',
-             icon='resources/icons/ADIAT.ico',
-             bundle_identifier=None)
+if platform.system() == 'Darwin':
+    app = BUNDLE(coll,
+                 name='ADIAT.app',
+                 icon='resources/icons/ADIAT.ico',
+                 bundle_identifier=None)

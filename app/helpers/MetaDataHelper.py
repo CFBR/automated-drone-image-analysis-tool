@@ -83,8 +83,8 @@ class MetaDataHelper:
         """
         Returns the absolute path to the ExifTool binary for the current platform.
 
-        On macOS the build bundles ExifTool; running from source without that
-        copy, an installed one on PATH (e.g. Homebrew's) is used instead.
+        On macOS and Linux the build bundles ExifTool; running from source
+        without that copy, an installed one on PATH is used instead.
 
         Returns:
             str: Path to ExifTool executable.
@@ -99,7 +99,7 @@ class MetaDataHelper:
 
         if platform.system() == 'Windows':
             return path.abspath(path.join(app_root, 'external/exiftool.exe'))
-        elif platform.system() == 'Darwin':
+        elif platform.system() in ('Darwin', 'Linux'):
             bundled = path.abspath(path.join(app_root, 'external/exiftool'))
             return bundled if path.isfile(bundled) else shutil.which('exiftool') or bundled
 
