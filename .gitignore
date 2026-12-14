@@ -72,3 +72,8 @@ AI_CODEBASE_GUIDE.md
 RELEASE_AUDIT_v2.1.0.md
 TODO.md
 scripts/repair_relinked_paths.py
+
+# ExifTool staged for packaging. The Linux AppImage workflow downloads the
+# tarball into app/external; do not commit it.
+app/external/exiftool
+app/external/lib/

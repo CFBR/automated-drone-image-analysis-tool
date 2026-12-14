@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ADIAT
+GenericName=Drone Image Analysis
+Comment=Automated Drone Image Analysis Tool
+Exec=ADIAT
+Icon=adiat
+Terminal=false
+Categories=Science;Utility;
+Keywords=drone;SAR;search;rescue;image;analysis;

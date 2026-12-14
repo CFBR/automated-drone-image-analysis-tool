@@ -1,0 +1,86 @@
+name: Linux AppImage
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'app.spec'
+      - 'app/**'
+      - 'packaging/linux/**'
+      - 'scripts/build_appimage.sh'
+      - 'resources/**'
+      - '.github/workflows/linux-appimage.yml'
+  push:
+    branches:
+      - main
+      - dev_2_2
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appimage:
+    name: AppImage (x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      QT_QPA_PLATFORM: offscreen
+      # Thermal images need ExifTool for their metadata. The build bundles the
+      # script and its Perl modules when app/external has them.
+      EXIFTOOL_VERSION: '13.68'
+      EXIFTOOL_SHA1: '001f3eeb0815c1acac23eb9a6db4681b5c0a67f3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libglib2.0-0 libxkbcommon0 libdbus-1-3 libxcb-cursor0 libfontconfig1
+
+      - name: Stage ExifTool
+        run: |
+          curl -fsSL -o /tmp/exiftool.tar.gz "https://sourceforge.net/projects/exiftool/files/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz/download"
+          echo "${EXIFTOOL_SHA1}  /tmp/exiftool.tar.gz" | sha1sum -c -
+          tar -xzf /tmp/exiftool.tar.gz -C /tmp
+          mkdir -p app/external
+          cp "/tmp/Image-ExifTool-${EXIFTOOL_VERSION}/exiftool" app/external/exiftool
+          cp -a "/tmp/Image-ExifTool-${EXIFTOOL_VERSION}/lib" app/external/lib
+
+      - name: Build PyInstaller bundle
+        run: |
+          uv sync --locked --group build
+          uv run --no-sync python setup.py bdist_app
+          test -x dist/ADIAT/ADIAT
+          test -x dist/ADIAT/_internal/external/exiftool
+
+      - name: Build AppImage
+        run: scripts/build_appimage.sh
+
+      - name: Smoke test the AppImage
+        run: |
+          ./dist/ADIAT-x86_64.AppImage --appimage-extract-and-run batch --help
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ADIAT-x86_64-AppImage
+          path: dist/ADIAT-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 14

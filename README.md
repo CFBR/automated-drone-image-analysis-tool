@@ -59,6 +59,26 @@ be generated like this
 
     uv sync --group build
     uv run --group build python setup.py bdist_app
+
+Linux AppImage
+--------------
+
+On Linux the PyInstaller onedir can be wrapped into a single-file AppImage::
+
+    uv sync --group build
+    uv run --no-sync python setup.py bdist_app
+    scripts/build_appimage.sh
+
+The script downloads a pinned mkappimage if one is not already on the
+machine, and writes ``dist/ADIAT-x86_64.AppImage``. The workflow in
+``.github/workflows/linux-appimage.yml`` runs the same steps and uploads the
+AppImage as a build artifact.
+
+To bundle ExifTool, which thermal images need for their metadata, put the
+``exiftool`` script from the ExifTool tarball in ``app/external/exiftool`` and
+its ``lib`` folder in ``app/external/lib`` before building. The bundled script
+still needs ``perl`` on the target machine; without a bundled copy ADIAT falls
+back to ``exiftool`` on ``PATH``.
     
  User Contributions
 --------------------
